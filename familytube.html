@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FamilyTube – Private Family Broadcaster</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:         #1A1C1E;
+    --surface:    #2F3033;
+    --surface2:   #3A3D41;
+    --border:     #43474E;
+    --primary:    #D1E4FF;
+    --primary-dim:#374955;
+    --secondary:  #C2C7CF;
+    --text:       #E2E2E6;
+    --text-dim:   rgba(226,226,230,.5);
+    --text-faint: rgba(226,226,230,.3);
+    --red:        #E53935;
+    --av-orange:  #E08D46;
+    --av-pink:    #D95C88;
+    --av-teal:    #4DB6AC;
+    --av-green:   #81C784;
+    --av-indigo:  #7986CB;
+    --thumb-0-a:#E65100; --thumb-0-b:#FFB74D;
+    --thumb-1-a:#AD1457; --thumb-1-b:#F06292;
+    --thumb-2-a:#1B5E20; --thumb-2-b:#81C784;
+    --thumb-3-a:#0D47A1; --thumb-3-b:#64B5F6;
+    --thumb-4-a:#006064; --thumb-4-b:#4DD0E1;
+    --thumb-5-a:#6A1B9A; --thumb-5-b:#BA68C8;
+    --banner-0-a:#2F3033; --banner-0-b:#9C27B0;
+    --banner-1-a:#374955; --banner-1-b:#3F51B5;
+    --banner-2-a:#43474E; --banner-2-b:#009688;
+    --banner-3-a:#2F3033; --banner-3-b:#4CAF50;
+    --banner-4-a:#374955; --banner-4-b:#FF9800;
+    --r: 16px;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;-webkit-tap-highlight-color:transparent}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea{font-family:inherit;background:none;color:inherit;outline:none}
+  select{font-family:inherit}
+  a{color:inherit;text-decoration:none}
+  img{display:block}
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+  /* ─── Layout ─────────────────────────────────────────────────── */
+  #app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto;position:relative}
+  #screen{flex:1;overflow-y:auto;overflow-x:hidden}
+  .screen{display:none;flex-direction:column;height:100%}
+  .screen.active{display:flex}
+
+  /* ─── Bottom Nav ─────────────────────────────────────────────── */
+  #bottom-nav{display:flex;background:var(--bg);border-top:1px solid var(--border);flex-shrink:0}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 0 8px;cursor:pointer;color:var(--secondary);transition:.15s}
+  .nav-item.active{color:var(--primary)}
+  .nav-item svg{width:22px;height:22px}
+  .nav-item span{font-size:10px;font-weight:700}
+  .nav-indicator{width:24px;height:3px;border-radius:2px;background:var(--primary);opacity:0;transition:.15s}
+  .nav-item.active .nav-indicator{opacity:1}
+
+  /* ─── Shared Components ──────────────────────────────────────── */
+  .card{background:var(--surface);border-radius:var(--r);border:1px solid rgba(67,71,78,.5)}
+  .pill{display:inline-flex;align-items:center;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:.15s}
+  .pill.active{background:var(--primary);color:var(--bg)}
+  .pill.inactive{background:rgba(226,226,230,.05);color:var(--secondary)}
+  .tag{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700}
+
+  /* ─── Avatar ─────────────────────────────────────────────────── */
+  .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;color:#fff}
+  .av-0{background:var(--av-orange)} .av-1{background:var(--av-pink)}
+  .av-2{background:var(--av-teal)}   .av-3{background:var(--av-green)}
+  .av-4{background:var(--av-indigo)} .av-5{background:#D1E4FF;color:var(--bg)}
+
+  /* ─── Thumbnail ──────────────────────────────────────────────── */
+  .thumb{position:relative;border-radius:12px;overflow:hidden}
+  .thumb-inner{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .thumb-emoji{font-size:28px;line-height:1}
+  .thumb-label{font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:4px}
+  .thumb-dur{position:absolute;bottom:8px;right:8px;font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.8);padding:2px 7px;border-radius:4px}
+  .th-0{background:linear-gradient(135deg,var(--thumb-0-a),var(--thumb-0-b))}
+  .th-1{background:linear-gradient(135deg,var(--thumb-1-a),var(--thumb-1-b))}
+  .th-2{background:linear-gradient(135deg,var(--thumb-2-a),var(--thumb-2-b))}
+  .th-3{background:linear-gradient(135deg,var(--thumb-3-a),var(--thumb-3-b))}
+  .th-4{background:linear-gradient(135deg,var(--thumb-4-a),var(--thumb-4-b))}
+  .th-5{background:radial-gradient(circle,var(--thumb-5-a),var(--thumb-5-b))}
+
+  /* ─── Banner ─────────────────────────────────────────────────── */
+  .bn-0{background:linear-gradient(90deg,var(--banner-0-a),var(--banner-0-b))}
+  .bn-1{background:linear-gradient(90deg,var(--banner-1-a),var(--banner-1-b))}
+  .bn-2{background:linear-gradient(90deg,var(--banner-2-a),var(--banner-2-b))}
+  .bn-3{background:linear-gradient(90deg,var(--banner-3-a),var(--banner-3-b))}
+  .bn-4{background:linear-gradient(90deg,var(--banner-4-a),var(--banner-4-b))}
+
+  /* ─── Text input ─────────────────────────────────────────────── */
+  .field{width:100%;border:1px solid rgba(67,71,78,.5);border-radius:10px;padding:12px 14px;background:var(--surface);color:var(--text);font-size:13px;resize:none;transition:.15s}
+  .field:focus{border-color:var(--primary)}
+  .field::placeholder{color:var(--text-dim)}
+  .field-label{font-size:11px;font-weight:700;color:var(--primary);margin-bottom:6px}
+
+  /* ─── Buttons ────────────────────────────────────────────────── */
+  .btn-primary{background:var(--primary);color:var(--bg);border-radius:12px;padding:12px 20px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;justify-content:center;transition:.15s;border:none;width:100%}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed}
+  .btn-ghost{background:rgba(226,226,230,.06);color:var(--primary);border:none;border-radius:24px;padding:8px 16px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;transition:.15s}
+  .btn-outline{background:none;border:1px solid rgba(67,71,78,.5);color:var(--text-dim);border-radius:24px;padding:8px 16px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;transition:.15s}
+  .btn-icon{background:none;border:none;cursor:pointer;color:var(--text);display:flex;align-items:center;justify-content:center;padding:8px;border-radius:50%;transition:.1s}
+  .btn-icon:hover{background:rgba(226,226,230,.06)}
+
+  /* ─── Search bar ─────────────────────────────────────────────── */
+  .search-wrap{position:relative;margin:0 16px}
+  .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--primary);pointer-events:none}
+  .search-input{width:100%;border:1px solid rgba(67,71,78,.5);border-radius:24px;padding:10px 40px 10px 42px;background:var(--surface);color:var(--text);font-size:14px}
+  .search-input:focus{border-color:var(--primary)}
+  .search-clear{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--secondary)}
+
+  /* ─── Divider ────────────────────────────────────────────────── */
+  .divider{height:1px;background:rgba(226,226,230,.06);margin:4px 0}
+
+  /* ─── Chip row ───────────────────────────────────────────────── */
+  .chip-row{display:flex;gap:8px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+  .chip-row::-webkit-scrollbar{display:none}
+
+  /* ─── Section label ──────────────────────────────────────────── */
+  .section-label{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--av-teal)}
+
+  /* ─── Home Screen ────────────────────────────────────────────── */
+  #home-screen{overflow-y:auto}
+  .home-header{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+  .home-logo-box{width:36px;height:36px;border-radius:8px;background:rgba(209,228,255,.15);display:flex;align-items:center;justify-content:center}
+  .home-logo-box svg{width:22px;height:22px;color:var(--primary)}
+  .active-channels-row{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;padding:0 16px}
+  .active-channels-row::-webkit-scrollbar{display:none}
+  .ac-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;flex-shrink:0}
+  .ac-ring{width:56px;height:56px;border-radius:50%;border:2px solid var(--primary);padding:3px;display:flex;align-items:center;justify-content:center}
+  .ac-ring .avatar{width:46px;height:46px;font-size:16px}
+  .ac-name{font-size:11px;font-weight:600;color:var(--text)}
+
+  /* Video Feed */
+  .feed-list{display:flex;flex-direction:column;gap:4px;padding:0 0 80px}
+  .video-card{border-radius:24px;overflow:hidden;cursor:pointer;margin:6px 16px;border:1px solid rgba(67,71,78,.5);background:var(--surface)}
+  .video-card:active{opacity:.8}
+  .video-thumb-wrap{width:100%;height:180px}
+  .video-info{display:flex;gap:12px;padding:14px}
+  .vi-meta{flex:1;min-width:0}
+  .vi-title{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .vi-sub{display:flex;align-items:center;gap:4px;margin-top:4px;flex-wrap:wrap}
+  .vi-sub span{font-size:11px;color:var(--text-dim)}
+  .vi-sub .ch-name{color:var(--primary);font-weight:700}
+  .vi-sub .dot{color:var(--text-faint)}
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:12px;text-align:center}
+  .empty-state svg{width:64px;height:64px;color:rgba(226,226,230,.2)}
+  .empty-title{font-size:16px;font-weight:700;color:var(--text-dim)}
+  .empty-sub{font-size:12px;color:var(--text-faint)}
+
+  /* ─── Player Screen ──────────────────────────────────────────── */
+  #player-screen{overflow-y:auto}
+  .player-nav{display:flex;align-items:center;gap:8px;padding:6px 8px}
+  .player-canvas{width:100%;height:240px;position:relative;background:#000;overflow:hidden;flex-shrink:0}
+  #wave-canvas{position:absolute;inset:0}
+  .player-pause-icon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+  .player-pause-icon svg{width:48px;height:48px;color:#fff}
+  .player-controls{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to bottom,transparent,rgba(0,0,0,.9));padding:4px 12px 8px}
+  .progress-wrap{position:relative;height:28px;display:flex;align-items:center;cursor:pointer}
+  .progress-track{width:100%;height:3px;background:rgba(255,255,255,.25);border-radius:2px;position:relative}
+  .progress-fill{height:3px;background:var(--red);border-radius:2px;transition:.1s}
+  .progress-thumb{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--red);transform:translate(-50%,-50%);transition:.1s}
+  .ctrl-row{display:flex;align-items:center;justify-content:space-between}
+  .ctrl-time{font-size:12px;font-weight:700;color:#fff;padding-left:4px;font-family:'DM Mono',monospace}
+  .ctrl-btns{display:flex;align-items:center;gap:0}
+  .ctrl-btns .btn-icon{color:#fff}
+  .ctrl-btns .btn-icon svg{width:20px;height:20px}
+  .ctrl-btns .play-btn svg{width:26px;height:26px}
+  .player-body{padding:16px;display:flex;flex-direction:column;gap:16px;padding-bottom:80px}
+  .video-title-big{font-size:18px;font-weight:800;line-height:1.3}
+  .view-row{display:flex;align-items:center;gap:4px;margin-top:6px}
+  .view-row span{font-size:13px;font-weight:700;color:var(--text-dim)}
+  .view-row .dot{color:var(--text-faint)}
+  .action-row{display:flex;gap:12px}
+  .action-row .btn-ghost,.action-row .btn-outline{flex:1;justify-content:center}
+  .channel-box{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:rgba(226,226,230,.03);cursor:pointer;border:1px solid rgba(67,71,78,.08)}
+  .channel-box .ch-info{flex:1}
+  .channel-box .ch-info .name{font-weight:700;font-size:14px}
+  .channel-box .ch-info .sub{font-size:11px;font-weight:700;color:var(--text-dim)}
+  .channel-box svg{width:18px;height:18px;color:var(--text-faint)}
+  .desc-box{background:rgba(226,226,230,.03);border-radius:12px;padding:12px}
+  .desc-box .desc-lbl{font-size:12px;font-weight:800;color:var(--text-dim);margin-bottom:4px}
+  .desc-box .desc-txt{font-size:13px;line-height:1.5;color:rgba(226,226,230,.85)}
+  .comments-title{font-size:15px;font-weight:900;margin-top:4px}
+  /* Comment post form */
+  .comment-form{border-radius:12px;border:1px solid rgba(67,71,78,.08);background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px}
+  .commenter-label{font-size:11px;font-weight:700;color:var(--primary)}
+  .commenter-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+  .commenter-row::-webkit-scrollbar{display:none}
+  .commenter-chip{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;border:1.5px solid rgba(200,200,200,.25);cursor:pointer;transition:.15s;white-space:nowrap}
+  .commenter-chip.sel{background:rgba(209,228,255,.1);border-color:var(--primary)}
+  .commenter-chip span{font-size:11px;font-weight:600}
+  .commenter-chip.sel span{font-weight:700;color:var(--primary)}
+  .form-row-right{display:flex;justify-content:flex-end}
+  .btn-post{background:var(--primary);color:var(--bg);border-radius:16px;padding:6px 16px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:6px;height:36px}
+  .btn-post:disabled{opacity:.4}
+  /* Comment items */
+  .comment-item{display:flex;flex-direction:column;gap:6px}
+  .comment-header{display:flex;align-items:center;gap:8px}
+  .comment-meta{display:flex;flex-direction:column;gap:1px}
+  .comment-author-row{display:flex;align-items:center;gap:6px}
+  .comment-name{font-size:12px;font-weight:700}
+  .comment-role{font-size:9px;font-weight:700;color:var(--primary);background:rgba(209,228,255,.08);padding:1px 5px;border-radius:4px}
+  .comment-time{font-size:10px;color:var(--text-faint)}
+  .comment-text{font-size:13px;color:rgba(226,226,230,.85);padding-left:36px;line-height:1.5}
+
+  /* ─── Channels Hub Screen ────────────────────────────────────── */
+  #channels-screen{overflow-y:auto}
+  .channels-header{display:flex;align-items:flex-start;justify-content:space-between;padding:16px}
+  .ch-hub-title{font-size:22px;font-weight:900}
+  .ch-hub-sub{font-size:12px;font-weight:600;color:var(--text-dim)}
+  .fab{width:42px;height:42px;border-radius:12px;background:var(--primary);color:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border:none}
+  .fab svg{width:22px;height:22px}
+  .channel-list{display:flex;flex-direction:column;gap:12px;padding:0 16px 80px}
+  .ch-card{border-radius:16px;overflow:hidden;cursor:pointer;border:1px solid rgba(67,71,78,.05);background:var(--surface)}
+  .ch-banner{height:60px}
+  .ch-card-body{display:flex;align-items:center;gap:12px;padding:12px}
+  .ch-card-info{flex:1;min-width:0}
+  .ch-card-name{font-size:16px;font-weight:900;color:var(--text)}
+  .ch-card-handle{font-size:11px;font-weight:700;color:var(--primary)}
+  .ch-card-desc{font-size:12px;color:rgba(226,226,230,.6);padding:0 12px 12px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+  /* ─── Channel Detail ─────────────────────────────────────────── */
+  #detail-screen{overflow-y:auto}
+  .detail-banner{width:100%;height:130px;position:relative;overflow:hidden}
+  .detail-banner-text{position:absolute;top:12px;right:16px;font-size:11px;font-weight:900;color:rgba(255,255,255,.5);letter-spacing:1px}
+  .detail-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,transparent,rgba(0,0,0,.5))}
+  .detail-meta{display:flex;align-items:center;gap:16px;padding:16px}
+  .detail-name{font-size:20px;font-weight:900}
+  .detail-handle{font-size:12px;font-weight:700;color:var(--primary)}
+  .detail-desc{font-size:13px;line-height:1.5;color:rgba(226,226,230,.7);padding:0 16px 8px}
+  .detail-section-title{font-size:16px;font-weight:900;padding:4px 16px 0}
+  .detail-video-list{display:flex;flex-direction:column;gap:12px;padding:8px 16px 80px}
+  .detail-video-card{display:flex;gap:12px;padding:8px;border-radius:12px;cursor:pointer;background:rgba(226,226,230,.02);border:1px solid rgba(67,71,78,.04)}
+  .detail-video-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center}
+  .detail-video-title{font-size:13px;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .detail-video-meta{font-size:11px;color:var(--text-dim);font-weight:700}
+
+  /* ─── Add Video Screen ───────────────────────────────────────── */
+  #share-screen{overflow-y:auto;padding:16px}
+  .share-header-title{font-size:22px;font-weight:900}
+  .share-header-sub{font-size:12px;font-weight:600;color:var(--text-dim)}
+  .channel-select-box{border:1px solid rgba(67,71,78,.08);border-radius:12px;background:rgba(226,226,230,.04);padding:12px;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+  .cs-left{display:flex;align-items:center;gap:10px}
+  .cs-info .cs-name{font-size:13px;font-weight:700}
+  .cs-info .cs-handle{font-size:10px;font-weight:700;color:var(--text-faint)}
+  .channel-select-box svg{color:var(--text)}
+  .form-section{display:flex;flex-direction:column;gap:16px;margin-top:16px;padding-bottom:40px}
+  .row-2{display:flex;gap:12px}
+  .row-2>*{flex:1}
+  .thumb-presets{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+  .thumb-presets::-webkit-scrollbar{display:none}
+  .thumb-preset-item{flex-shrink:0;width:120px;height:80px;border-radius:12px;cursor:pointer;border:2px solid transparent;transition:.15s;overflow:hidden}
+  .thumb-preset-item.sel{border-color:var(--primary)}
+  /* Category dropdown */
+  .custom-select-wrap{position:relative}
+  .custom-select{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid rgba(67,71,78,.5);border-radius:10px;background:var(--surface);cursor:pointer;font-size:13px}
+  .custom-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface2);border-radius:10px;border:1px solid var(--border);z-index:100;overflow:hidden;display:none}
+  .custom-dropdown.open{display:block}
+  .custom-dropdown-item{padding:10px 14px;cursor:pointer;font-size:13px;transition:.1s}
+  .custom-dropdown-item:hover{background:rgba(226,226,230,.06)}
+  /* Channel dropdown */
+  .ch-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface2);border-radius:10px;border:1px solid var(--border);z-index:100;overflow:hidden;display:none}
+  .ch-dropdown.open{display:block}
+  .ch-dropdown-item{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;font-size:13px;transition:.1s}
+  .ch-dropdown-item:hover{background:rgba(226,226,230,.06)}
+
+  /* ─── Dialog overlay ─────────────────────────────────────────── */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+  .overlay.hidden{display:none}
+  .dialog{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:480px;padding:20px;max-height:90vh;overflow-y:auto}
+  .dialog-title{font-size:18px;font-weight:700;margin-bottom:8px}
+  .dialog-sub{font-size:12px;color:var(--text-dim);margin-bottom:16px}
+  .dialog-fields{display:flex;flex-direction:column;gap:12px}
+  .color-picker{display:flex;gap:10px;margin-top:6px}
+  .color-dot{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:.15s}
+  .color-dot.sel{border-color:var(--primary)}
+  .dialog-btns{display:flex;gap:8px;margin-top:20px;justify-content:flex-end}
+  .dialog-btns .btn-cancel{background:none;border:none;color:var(--primary);font-size:14px;font-weight:700;cursor:pointer;padding:8px 12px}
+  .dialog-btns .btn-submit{background:var(--primary);color:var(--bg);border:none;border-radius:10px;font-size:14px;font-weight:700;padding:10px 20px;cursor:pointer}
+  .dialog-btns .btn-submit:disabled{opacity:.4;cursor:not-allowed}
+
+  /* ─── Animations ─────────────────────────────────────────────── */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .screen.active>*{animation:fadeUp .18s ease both}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen">
+
+    <!-- ══════════════════════════════════════════════════
+         HOME SCREEN
+    ══════════════════════════════════════════════════ -->
+    <div id="home-screen" class="screen active">
+      <!-- Header -->
+      <div class="home-header">
+        <div class="home-logo-box">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+        <div>
+          <div style="font-size:20px;font-weight:900;color:var(--text)">FamilyTube</div>
+          <div style="font-size:11px;font-weight:600;color:var(--text-dim)">Private Family Broadcaster</div>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="search-wrap" style="margin-bottom:12px">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="search-input" class="search-input" type="text" placeholder="Search shared family clips..."/>
+        <svg id="search-clear" class="search-clear hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </div>
+
+      <!-- Category chips -->
+      <div class="chip-row" id="category-chips" style="margin-bottom:14px"></div>
+
+      <!-- Active Channels -->
+      <div id="active-channels-section" style="padding:0 16px;margin-bottom:16px;display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span class="section-label">ACTIVE CHANNELS</span>
+          <span style="font-size:11px;font-weight:700;color:var(--primary);cursor:pointer" id="see-all-channels">See all</span>
+        </div>
+        <div class="active-channels-row" id="active-channels-row"></div>
+      </div>
+
+      <!-- Feed -->
+      <div id="video-feed" class="feed-list"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════
+         VIDEO PLAYER SCREEN
+    ══════════════════════════════════════════════════ -->
+    <div id="player-screen" class="screen">
+      <!-- Back nav -->
+      <div class="player-nav">
+        <button class="btn-icon" id="player-back">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span style="font-weight:700;font-size:16px">Playing Shared Video</span>
+      </div>
+
+      <!-- Canvas Player -->
+      <div class="player-canvas" id="player-canvas">
+        <canvas id="wave-canvas"></canvas>
+        <div class="player-pause-icon" id="pause-overlay" style="display:none">
+          <svg viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+        <!-- Controls overlay -->
+        <div class="player-controls">
+          <div class="progress-wrap" id="progress-wrap">
+            <div class="progress-track" id="progress-track">
+              <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+              <div class="progress-thumb" id="progress-thumb" style="left:0%"></div>
+            </div>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-time" id="ctrl-time">00:00 / 00:00</span>
+            <div class="ctrl-btns">
+              <button class="btn-icon" id="ctrl-back10" title="-10s">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12.5 3a9 9 0 0 1 9 9 9 9 0 0 1-9 9 9 9 0 0 1-9-9h2a7 7 0 0 0 7 7 7 7 0 0 0 7-7 7 7 0 0 0-7-7V7.5L8 5l4.5-3V3z"/><text x="7" y="16" font-size="6" fill="white" font-weight="bold">10</text></svg>
+              </button>
+              <button class="btn-icon play-btn" id="ctrl-play">
+                <svg id="ctrl-play-icon" width="26" height="26" viewBox="0 0 24 24" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              </button>
+              <button class="btn-icon" id="ctrl-fwd10" title="+10s">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M11.5 3V0L16 3l-4.5 2.5V3a7 7 0 0 1 7 7 7 7 0 0 1-7 7 7 7 0 0 1-7-7h-2a9 9 0 0 0 9 9 9 9 0 0 0 9-9 9 9 0 0 0-9-9z"/><text x="7" y="16" font-size="6" fill="white" font-weight="bold">10</text></svg>
+              </button>
+            </div>
+            <button class="btn-icon" id="ctrl-mute">
+              <svg id="mute-icon" width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="player-body" id="player-body"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════
+         CHANNELS HUB SCREEN
+    ══════════════════════════════════════════════════ -->
+    <div id="channels-screen" class="screen">
+      <div class="channels-header">
+        <div>
+          <div class="ch-hub-title">Family Creators</div>
+          <div class="ch-hub-sub">Broadcasting studios of the relatives</div>
+        </div>
+        <button class="fab" id="add-channel-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+      </div>
+      <div class="channel-list" id="channel-list"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════
+         CHANNEL DETAIL SCREEN
+    ══════════════════════════════════════════════════ -->
+    <div id="detail-screen" class="screen">
+      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px">
+        <button class="btn-icon" id="detail-back">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span id="detail-nav-title" style="font-weight:700;font-size:16px"></span>
+      </div>
+      <div id="detail-content"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════
+         ADD VIDEO SCREEN
+    ══════════════════════════════════════════════════ -->
+    <div id="share-screen" class="screen">
+      <div class="share-header-title">Share Family Video</div>
+      <div class="share-header-sub" style="margin-bottom:16px">Publish a video to your family member channel</div>
+
+      <div id="share-no-channels" style="display:none;text-align:center;padding:60px 20px;font-size:14px;font-weight:700;color:var(--text-dim)">
+        Please create a family channel in the 'Studios' tab first before publishing!
+      </div>
+
+      <div id="share-form" style="display:none">
+        <!-- Channel selector -->
+        <div style="margin-bottom:2px"><div class="field-label">Select Publishing Channel</div></div>
+        <div style="position:relative">
+          <div class="channel-select-box" id="cs-box">
+            <div class="cs-left">
+              <div class="avatar cs-av" style="width:28px;height:28px;font-size:11px"></div>
+              <div class="cs-info">
+                <div class="cs-name" id="cs-name"></div>
+                <div class="cs-handle" id="cs-handle"></div>
+              </div>
+            </div>
+            <svg id="cs-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="ch-dropdown" id="ch-dropdown"></div>
+        </div>
+
+        <div class="form-section">
+          <input id="f-title" class="field" type="text" placeholder="Video Title (e.g. Grandma's 80th Birthday)"/>
+          <textarea id="f-desc" class="field" rows="3" placeholder="What is this shared video about?"></textarea>
+          <div class="row-2">
+            <input id="f-dur" class="field" type="text" placeholder="Duration (03:45)" value="03:30"/>
+            <div>
+              <div class="field-label">Category</div>
+              <div class="custom-select-wrap" id="cat-wrap">
+                <div class="custom-select" id="cat-select">
+                  <span id="cat-value">Vlog</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+                <div class="custom-dropdown" id="cat-dropdown"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thumbnail picker -->
+          <div>
+            <div class="field-label">Select Thumbnail Illustration Style</div>
+            <div class="thumb-presets" id="thumb-presets"></div>
+          </div>
+
+          <button class="btn-primary" id="btn-publish" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+            Publish to Family Feed
+          </button>
+          <div style="height:60px"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /screen -->
+
+  <!-- Bottom Nav -->
+  <div id="bottom-nav">
+    <div class="nav-item active" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="m10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span>Family Clips</span>
+      <div class="nav-indicator"></div>
+    </div>
+    <div class="nav-item" data-tab="channels">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+      <span>Studios</span>
+      <div class="nav-indicator"></div>
+    </div>
+    <div class="nav-item" data-tab="share">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      <span>Share</span>
+      <div class="nav-indicator"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Channel Dialog -->
+<div class="overlay hidden" id="create-ch-overlay">
+  <div class="dialog">
+    <div class="dialog-title">Launch Family Channel</div>
+    <div class="dialog-sub">Set up a broadcasting channel. Family members will see this and can play your uploaded feeds.</div>
+    <div class="dialog-fields">
+      <input id="dg-name" class="field" type="text" placeholder="Channel Name (e.g., Uncle John)"/>
+      <input id="dg-handle" class="field" type="text" placeholder="Handle (e.g. @john_woodwork)"/>
+      <textarea id="dg-desc" class="field" rows="2" placeholder="Studio Bio (e.g. Backyard projects)"></textarea>
+      <div>
+        <div style="font-size:11px;font-weight:700;color:rgba(226,226,230,.7);margin-bottom:6px">Choose Badge Color</div>
+        <div class="color-picker" id="dg-colors"></div>
+      </div>
+    </div>
+    <div class="dialog-btns">
+      <button class="btn-cancel" id="dg-cancel">Cancel</button>
+      <button class="btn-submit" id="dg-submit" disabled>Launch Studio</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   DATA STORE  (mirrors Entities.kt + seed from ViewModel.kt)
+══════════════════════════════════════════════════════════════ */
+const AVATAR_COLORS = ['#E08D46','#D95C88','#4DB6AC','#81C784','#7986CB','#D1E4FF'];
+const THUMB_EMOJIS   = ['🍖🔥🍢','🍪🍞🧁','🌲⛰️🥾','🧱🏰🤖','🌿🪴🌻','📸⛅🎬'];
+const THUMB_LABELS   = ['Backyard Grill','Fresh Baked','Nature Vlog','LEGO Build','Botanical Care','Family Shared'];
+const THUMB_WAVE_COLORS = ['#E53935','#D81B60','#43A047','#1E88E5','#00ACC1','#8E24AA'];
+
+let state = {
+  channels: [],
+  videos: [],
+  comments: [],
+  nextChId: 1,
+  nextVId: 1,
+  nextCmId: 1,
+  searchQuery: '',
+  selectedCategory: 'All',
+  currentTab: 'home',       // home | channels | share
+  currentScreen: 'home',    // home | player | channels | detail | share
+  backStack: [],
+  playingVideoId: null,
+  detailChannelId: null,
+  player: { playing: true, currentSec: 0, muted: false, totalSec: 0 },
+};
+
+function now() { return Date.now(); }
+function hoursAgo(h) { return now() - h * 3600000; }
+function daysAgo(d) { return now() - d * 86400000; }
+
+function formatRelDate(ts) {
+  const diff = now() - ts;
+  const h = Math.floor(diff / 3600000);
+  if (h < 1) return 'Just now';
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h/24)}d ago`;
+}
+function fmtTime(s) {
+  const m = Math.floor(s/60), ss = s % 60;
+  return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+}
+
+/* ── Seed ── */
+function seedDB() {
+  const addCh = (name,handle,desc,av,bn,sub) => {
+    const ch = {id: state.nextChId++, name, handle, description:desc, avatarColorOrdinal:av, bannerPresetOrdinal:bn, subCount:sub};
+    state.channels.push(ch); return ch.id;
+  };
+  const addV = (chId,title,desc,tOrd,dur,views,likes,ts,cat) => {
+    const v = {id:state.nextVId++,channelId:chId,title,description:desc,thumbnailPresetOrdinal:tOrd,duration:dur,views,likes,timestamp:ts,category:cat};
+    state.videos.push(v); return v.id;
+  };
+  const addC = (vId,auth,role,txt) => {
+    state.comments.push({id:state.nextCmId++,videoId:vId,authorName:auth,authorRole:role,content:txt,timestamp:now()});
+  };
+
+  const dadId   = addCh("Dad's Backyard Barbecue","@dad_cooks","Authentic smoky ribs, garden builds, and secret steak recipes. Welcome to family grill central!",0,0,12);
+  const momId   = addCh("Mom's Pastry & Bake Lab","@mom_bakes","Baking sweet moments! Sharing sourdough wisdom, holiday cookie tins, and cozy home kitchen recipes.",1,1,18);
+  const claraId = addCh("Cousin Clara's Vlogs","@clara_ventures","Weekend wilderness camping roadtrips and study-abroad letters. Capturing memories for the relatives!",2,2,9);
+  const tommyId = addCh("Tommy's Brick & Lego Vault","@tommy_blocks","Unboxing, custom castle setups, and speed builds of giant LEGO fortresses! Watch out for steps!",3,3,21);
+  const sarahId = addCh("Aunt Sarah's Urban Patch","@sarah_gardener","Cozy gardening hacks, flower garden propagation tips, and microgreen grow schedules.",4,4,7);
+
+  const v1 = addV(dadId,"Dad's Backyard Ribs 3-2-1 Guide!","Sharing my complete walkthrough for the perfect smoked ribs. Super tender, sweet glaze, and guaranteed to blow your uncles away! Try it this Sunday.",0,"14:20",48,18,daysAgo(2),"Cooking");
+  const v2 = addV(momId,"Holiday Gingerbread Cookies!","The secret is adding a pinch of white pepper and allowing the spice dough to sit overnight. Join me to make delicious reindeer biscuits with our family design template!",1,"08:15",76,32,daysAgo(1),"Cooking");
+  const v3 = addV(claraId,"Exploring Yosemite Valley Cabin","A rainy weekend in Yosemite. We explored Bridalveil Falls and did some drawing. Enjoy the slow crackly fireplace scenes at the end!",2,"11:42",125,54,hoursAgo(8),"Travel");
+  const v4 = addV(tommyId,"Stop Motion LEGO Castle Battle!!","Finished building the Royal Lion Stronghold! Took 400 photos to animate this epic castle breach. Let me know which knight was your favorite!",3,"03:10",96,45,hoursAgo(2),"Hobbies");
+  const v5 = addV(sarahId,"Indoor Propagation Routine","Don't throw away leggy Monstera! I will show you how to safely slice, store in water glass jar, and observe roots in 14 days.",4,"05:52",31,14,daysAgo(4),"Hobbies");
+
+  addC(v1,"Aunt Sarah","Aunt","Dad, are you bringing these to the family reunion? They look absolutely incredible!");
+  addC(v1,"Cousin Clara","Cousin","Tried this on my small charcoal grill. The 3h smoke period was a game changer!");
+  addC(v2,"Tommy","Cousin","Can we paint the noses red again this year? Red icing rocks!");
+  addC(v3,"Dad","Uncle","Gorgeous photography Clara! Did you take the drone up as well?");
+  addC(v4,"Mom","Aunt","This works so well! The stop motion was incredibly cute. Good job Tommy!");
+}
+seedDB();
+
+/* ══════════════════════════════════════════════════════════════
+   HELPERS – HTML builders
+══════════════════════════════════════════════════════════════ */
+function thumbHTML(ord, dur, wPx, hPx, extraCls='') {
+  const o = Math.min(ord, 5);
+  const emoji = THUMB_EMOJIS[o], lbl = THUMB_LABELS[o];
+  return `<div class="thumb th-${o} ${extraCls}" style="width:${wPx?wPx+'px':'100%'};height:${hPx}px">
+    <div class="thumb-inner">
+      <div class="thumb-emoji">${emoji}</div>
+      <div class="thumb-label">${lbl}</div>
+    </div>
+    <div class="thumb-dur">${dur}</div>
+  </div>`;
+}
+function avatarHTML(ord, name, sizePx, fsPx) {
+  const o = Math.min(ord, 5);
+  const init = (name||'F')[0].toUpperCase();
+  return `<div class="avatar av-${o}" style="width:${sizePx}px;height:${sizePx}px;font-size:${fsPx}px">${init}</div>`;
+}
+function getChannel(id) { return state.channels.find(c=>c.id===id); }
+function getVideo(id) { return state.videos.find(v=>v.id===id); }
+
+/* ══════════════════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════════════════ */
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(name+'-screen').classList.add('active');
+  state.currentScreen = name;
+}
+function selectTab(tab) {
+  state.currentTab = tab;
+  state.backStack = [];
+  state.playingVideoId = null;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.tab===tab));
+  if(tab==='home') renderHome();
+  else if(tab==='channels') renderChannels();
+  else if(tab==='share') renderShare();
+  const screenMap = {home:'home',channels:'channels',share:'share'};
+  showScreen(screenMap[tab]);
+  stopPlayer();
+}
+function navigateTo(screenName, id) {
+  state.backStack.push({screen:state.currentScreen, extra: {chId:state.detailChannelId, vId:state.playingVideoId}});
+  if(screenName==='player') {
+    state.playingVideoId = id;
+    getVideo(id).views++;
+    renderPlayer(id);
+    showScreen('player');
+  } else if(screenName==='detail') {
+    state.detailChannelId = id;
+    renderDetail(id);
+    showScreen('detail');
+  }
+}
+function navigateBack() {
+  if(!state.backStack.length) { selectTab(state.currentTab); return; }
+  const prev = state.backStack.pop();
+  if(prev.screen==='player') {
+    state.playingVideoId = prev.extra.vId;
+    renderPlayer(prev.extra.vId);
+    showScreen('player');
+  } else if(prev.screen==='detail') {
+    state.detailChannelId = prev.extra.chId;
+    renderDetail(prev.extra.chId);
+    showScreen('detail');
+  } else {
+    selectTab(state.currentTab);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HOME SCREEN
+══════════════════════════════════════════════════════════════ */
+const CATEGORIES = ['All','Cooking','Hobbies','Travel'];
+function renderHome() {
+  renderCategoryChips();
+  renderActiveChannels();
+  renderFeed();
+}
+function renderCategoryChips() {
+  const row = document.getElementById('category-chips');
+  row.innerHTML = CATEGORIES.map(cat=>`
+    <button class="pill ${cat===state.selectedCategory?'active':'inactive'}" data-cat="${cat}">${cat}</button>
+  `).join('');
+  row.querySelectorAll('.pill').forEach(p=>p.onclick=()=>{
+    state.selectedCategory = p.dataset.cat;
+    renderCategoryChips();
+    renderFeed();
+  });
+}
+function renderActiveChannels() {
+  const sec = document.getElementById('active-channels-section');
+  const row = document.getElementById('active-channels-row');
+  if(!state.channels.length) { sec.style.display='none'; return; }
+  sec.style.display='';
+  row.innerHTML = state.channels.map(ch=>`
+    <div class="ac-item" data-chid="${ch.id}">
+      <div class="ac-ring">${avatarHTML(ch.avatarColorOrdinal,ch.name,46,16)}</div>
+      <span class="ac-name">${(ch.name.split(' ')[0]||ch.name)}</span>
+    </div>
+  `).join('');
+  row.querySelectorAll('.ac-item').forEach(el=>el.onclick=()=>navigateTo('detail',+el.dataset.chid));
+}
+function getFilteredVideos() {
+  const q = state.searchQuery.toLowerCase();
+  return state.videos.filter(v=>{
+    const ch = getChannel(v.channelId);
+    const matchQ = !q || v.title.toLowerCase().includes(q) || (ch&&ch.name.toLowerCase().includes(q));
+    const matchCat = state.selectedCategory==='All' || v.category.toLowerCase()===state.selectedCategory.toLowerCase();
+    return matchQ && matchCat;
+  }).reverse();
+}
+function renderFeed() {
+  const feed = document.getElementById('video-feed');
+  const vids = getFilteredVideos();
+  if(!vids.length) {
+    feed.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14zM8 15h8l-4-4-4 4zm0-6h8V7H8v2z" opacity=".2"/></svg>
+      <div class="empty-title">No shared family clips here yet</div>
+      <div class="empty-sub">Try clearing queries, picking 'All' or tapping Share!</div>
+    </div>`;
+    return;
+  }
+  feed.innerHTML = vids.map(v=>{
+    const ch = getChannel(v.channelId);
+    if(!ch) return '';
+    return `<div class="video-card" data-vid="${v.id}">
+      <div class="video-thumb-wrap">${thumbHTML(v.thumbnailPresetOrdinal, v.duration, null, 180, '')}</div>
+      <div class="video-info">
+        ${avatarHTML(ch.avatarColorOrdinal, ch.name, 40, 15)}
+        <div class="vi-meta">
+          <div class="vi-title">${v.title}</div>
+          <div class="vi-sub">
+            <span class="ch-name">${ch.name}</span>
+            <span class="dot">•</span>
+            <span>${formatRelDate(v.timestamp)}</span>
+            <span class="dot">•</span>
+            <span>${v.views} views</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  feed.querySelectorAll('.video-card').forEach(el=>el.onclick=()=>navigateTo('player',+el.dataset.vid));
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PLAYER SCREEN
+══════════════════════════════════════════════════════════════ */
+let waveRAF = null;
+let playerTicker = null;
+
+function durationToSeconds(dur) {
+  const parts = (dur||'0:0').split(':');
+  return (parseInt(parts[0])||0)*60 + (parseInt(parts[1])||0);
+}
+
+function renderPlayer(videoId) {
+  const v = getVideo(videoId);
+  if(!v) return;
+  const ch = getChannel(v.channelId);
+  state.player.playing = true;
+  state.player.currentSec = 0;
+  state.player.muted = false;
+  state.player.totalSec = durationToSeconds(v.duration);
+  updatePlayerUI();
+
+  // Render body
+  const comments = state.comments.filter(c=>c.videoId===videoId);
+  const body = document.getElementById('player-body');
+  body.innerHTML = `
+    <div>
+      <div class="video-title-big">${v.title}</div>
+      <div class="view-row">
+        <span>${v.views} views</span>
+        <span class="dot"> • </span>
+        <span>${formatRelDate(v.timestamp)}</span>
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="btn-ghost" id="btn-like">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <span id="like-count">${v.likes} Likes</span>
+      </button>
+      <button class="btn-outline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Family Share
+      </button>
+    </div>
+    <div class="channel-box" id="ch-box-${ch.id}" data-chid="${ch.id}">
+      ${avatarHTML(ch.avatarColorOrdinal, ch.name, 42, 15)}
+      <div class="ch-info">
+        <div class="name">${ch.name}</div>
+        <div class="sub">${ch.handle} • ${ch.subCount} followers</div>
+      </div>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+    </div>
+    <div class="desc-box">
+      <div class="desc-lbl">Description</div>
+      <div class="desc-txt">${v.description}</div>
+    </div>
+    <div class="comments-title">Relative Discussions (${comments.length})</div>
+    <div id="comment-form-wrap"></div>
+    <div id="comments-list"></div>
+  `;
+
+  document.getElementById('btn-like').onclick = () => {
+    v.likes++;
+    document.getElementById('like-count').textContent = `${v.likes} Likes`;
+  };
+  const chBox = document.getElementById(`ch-box-${ch.id}`);
+  if(chBox) chBox.onclick = () => navigateTo('detail', ch.id);
+
+  renderCommentForm(videoId);
+  renderComments(videoId);
+  startPlayer(v);
+}
+
+function renderCommentForm(videoId) {
+  const wrap = document.getElementById('comment-form-wrap');
+  if(!wrap) return;
+  let selectedIdx = 0;
+  let commentText = '';
+  function rebuild() {
+    wrap.innerHTML = `
+      <div class="comment-form">
+        <div class="commenter-label">Which family member is posting?</div>
+        <div class="commenter-row">
+          ${state.channels.map((m,i)=>`
+            <div class="commenter-chip ${i===selectedIdx?'sel':''}" data-idx="${i}">
+              ${avatarHTML(m.avatarColorOrdinal,m.name,20,9)}
+              <span>${(m.name.split(' ')[0]||m.name)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <textarea class="field" id="comment-input" rows="2" placeholder="Add supportive comments for dinner...">${commentText}</textarea>
+        <div class="form-row-right">
+          <button class="btn-post" id="post-btn" ${!commentText.trim()?'disabled':''}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            Post Share
+          </button>
+        </div>
+      </div>
+    `;
+    wrap.querySelectorAll('.commenter-chip').forEach(c=>c.onclick=()=>{
+      selectedIdx=+c.dataset.idx; rebuild();
+    });
+    const inp = document.getElementById('comment-input');
+    inp.oninput = ()=>{ commentText=inp.value; document.getElementById('post-btn').disabled=!commentText.trim(); };
+    document.getElementById('post-btn').onclick = ()=>{
+      const member = state.channels[selectedIdx];
+      if(member && commentText.trim()) {
+        state.comments.push({id:state.nextCmId++,videoId,authorName:member.name,authorRole:member.handle,content:commentText.trim(),timestamp:now()});
+        commentText='';
+        rebuild();
+        renderComments(videoId);
+        // update title
+        const ct = document.querySelector('.comments-title');
+        if(ct) ct.textContent = `Relative Discussions (${state.comments.filter(c=>c.videoId===videoId).length})`;
+      }
+    };
+  }
+  rebuild();
+}
+
+function renderComments(videoId) {
+  const list = document.getElementById('comments-list');
+  if(!list) return;
+  const comments = state.comments.filter(c=>c.videoId===videoId);
+  if(!comments.length) {
+    list.innerHTML = `<div style="text-align:center;font-size:13px;color:var(--text-faint);padding:12px 0">No comments on this shared clip yet. Be the first to tell Dad his smoking rules!</div>`;
+    return;
+  }
+  list.innerHTML = comments.map(c=>{
+    const matchedCh = state.channels.find(ch=>ch.name===c.authorName);
+    const avOrd = matchedCh ? matchedCh.avatarColorOrdinal : 4;
+    const role = c.authorRole.startsWith('@') ? c.authorRole : `@${c.authorRole.toLowerCase()}`;
+    return `<div class="comment-item">
+      <div class="comment-header">
+        ${avatarHTML(avOrd,c.authorName,28,11)}
+        <div class="comment-meta">
+          <div class="comment-author-row">
+            <span class="comment-name">${c.authorName}</span>
+            <span class="comment-role">${role}</span>
+          </div>
+          <span class="comment-time">${formatRelDate(c.timestamp)}</span>
+        </div>
+      </div>
+      <div class="comment-text">${c.content}</div>
+    </div>
+    <div class="divider"></div>`;
+  }).join('');
+}
+
+/* Wave animation */
+function startPlayer(video) {
+  stopPlayer();
+  updatePlayerControls();
+  const canvas = document.getElementById('wave-canvas');
+  const container = document.getElementById('player-canvas');
+  canvas.width = container.offsetWidth;
+  canvas.height = container.offsetHeight;
+  const ctx = canvas.getContext('2d');
+  const color = THUMB_WAVE_COLORS[Math.min(video.thumbnailPresetOrdinal, 5)];
+  let waveOffset = 0;
+
+  function drawFrame() {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0,0,W,H);
+    // Radial glow
+    const grd = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*0.7);
+    grd.addColorStop(0, hexAlpha(color,.22));
+    grd.addColorStop(1,'transparent');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0,0,W,H);
+    // Waves
+    const amp = state.player.playing ? 40 : 8;
+    for(let wi=0; wi<3; wi++) {
+      ctx.beginPath();
+      const alpha = 1 - wi*0.25;
+      const sw = 4 - wi;
+      const dens = 1 + wi*0.5;
+      ctx.strokeStyle = hexAlpha(color, alpha);
+      ctx.lineWidth = sw;
+      ctx.lineCap = 'round';
+      let first = true;
+      for(let x=0; x<=W; x+=4) {
+        const angle = (x/W)*2*Math.PI*dens + waveOffset;
+        const y = H/2 + Math.sin(angle)*amp;
+        if(first){ ctx.moveTo(x,y); first=false; } else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+    if(!state.player.playing) {
+      ctx.beginPath();
+      ctx.arc(W/2,H/2,45,0,Math.PI*2);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fill();
+    }
+    if(state.player.playing) waveOffset += 0.06;
+    waveRAF = requestAnimationFrame(drawFrame);
+  }
+  drawFrame();
+
+  // Ticker
+  playerTicker = setInterval(()=>{
+    if(!state.player.playing) return;
+    state.player.currentSec++;
+    if(state.player.currentSec >= state.player.totalSec) {
+      state.player.playing = false;
+      state.player.currentSec = 0;
+      updatePlayerControls();
+    }
+    updatePlayerProgress();
+  }, 1000);
+}
+function stopPlayer() {
+  if(waveRAF) { cancelAnimationFrame(waveRAF); waveRAF=null; }
+  if(playerTicker) { clearInterval(playerTicker); playerTicker=null; }
+  const c = document.getElementById('wave-canvas');
+  if(c) { const ctx=c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height); }
+}
+function updatePlayerUI() { updatePlayerControls(); updatePlayerProgress(); }
+function updatePlayerControls() {
+  const playIcon = document.getElementById('ctrl-play-icon');
+  const pauseOverlay = document.getElementById('pause-overlay');
+  const muteIcon = document.getElementById('mute-icon');
+  if(playIcon) playIcon.innerHTML = state.player.playing
+    ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>'
+    : '<path d="M8 5v14l11-7z"/>';
+  if(pauseOverlay) pauseOverlay.style.display = state.player.playing ? 'none' : 'flex';
+  if(muteIcon) muteIcon.innerHTML = state.player.muted
+    ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
+    : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+}
+function updatePlayerProgress() {
+  const fill = document.getElementById('progress-fill');
+  const thumb = document.getElementById('progress-thumb');
+  const time = document.getElementById('ctrl-time');
+  const total = state.player.totalSec || 1;
+  const pct = (state.player.currentSec / total * 100).toFixed(1);
+  if(fill) fill.style.width = pct+'%';
+  if(thumb) thumb.style.left = pct+'%';
+  if(time) time.textContent = `${fmtTime(state.player.currentSec)} / ${fmtTime(state.player.totalSec)}`;
+}
+function hexAlpha(hex, a) {
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CHANNELS SCREEN
+══════════════════════════════════════════════════════════════ */
+function renderChannels() {
+  const list = document.getElementById('channel-list');
+  if(!state.channels.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-title">No studios yet</div><div class="empty-sub">Tap + to launch your first channel!</div></div>`;
+    return;
+  }
+  list.innerHTML = state.channels.map(ch=>`
+    <div class="ch-card" data-chid="${ch.id}">
+      <div class="ch-banner bn-${ch.bannerPresetOrdinal}"></div>
+      <div class="ch-card-body">
+        ${avatarHTML(ch.avatarColorOrdinal, ch.name, 48, 20)}
+        <div class="ch-card-info">
+          <div class="ch-card-name">${ch.name}</div>
+          <div class="ch-card-handle">${ch.handle} • ${ch.subCount} followers</div>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-faint)"><path d="m9 18 6-6-6-6"/></svg>
+      </div>
+      ${ch.description ? `<div class="ch-card-desc">${ch.description}</div>` : ''}
+    </div>
+  `).join('');
+  list.querySelectorAll('.ch-card').forEach(el=>el.onclick=()=>navigateTo('detail',+el.dataset.chid));
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CHANNEL DETAIL
+══════════════════════════════════════════════════════════════ */
+function renderDetail(channelId) {
+  const ch = getChannel(channelId);
+  if(!ch) return;
+  document.getElementById('detail-nav-title').textContent = `${ch.name}'s Channel`;
+  const videos = state.videos.filter(v=>v.channelId===channelId).reverse();
+  const content = document.getElementById('detail-content');
+  content.innerHTML = `
+    <div class="detail-banner bn-${ch.bannerPresetOrdinal}">
+      <div class="detail-overlay"></div>
+      <div class="detail-banner-text">FAMILY BROADCAST</div>
+    </div>
+    <div class="detail-meta">
+      ${avatarHTML(ch.avatarColorOrdinal, ch.name, 64, 24)}
+      <div>
+        <div class="detail-name">${ch.name}</div>
+        <div class="detail-handle">${ch.handle} • ${ch.subCount} Subscribers</div>
+      </div>
+    </div>
+    ${ch.description ? `<div class="detail-desc">${ch.description}</div>` : ''}
+    <div class="divider" style="margin:0 16px 12px"></div>
+    <div class="detail-section-title">Shared Streams (${videos.length})</div>
+    <div class="detail-video-list" id="detail-vid-list">
+      ${videos.length===0 ? `
+        <div class="empty-state" style="padding:40px 0">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" style="color:rgba(226,226,230,.2)"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+          <div class="empty-title">No shared videos under this studio</div>
+          <div class="empty-sub">Tap on 'Share' tab to add a video for ${ch.name}!</div>
+        </div>
+      ` : videos.map(v=>`
+        <div class="detail-video-card" data-vid="${v.id}">
+          ${thumbHTML(v.thumbnailPresetOrdinal, v.duration, 110, 75)}
+          <div class="detail-video-info">
+            <div class="detail-video-title">${v.title}</div>
+            <div class="detail-video-meta">${v.views} views • ${formatRelDate(v.timestamp)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  content.querySelectorAll('.detail-video-card').forEach(el=>el.onclick=()=>navigateTo('player',+el.dataset.vid));
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SHARE SCREEN
+══════════════════════════════════════════════════════════════ */
+let selectedShareCh = 0;
+let selectedThumbPreset = 0;
+let selectedCategory = 'Vlog';
+const SHARE_CATEGORIES = ['Vlog','Cooking','Hobbies','Travel'];
+
+function renderShare() {
+  const noChEl = document.getElementById('share-no-channels');
+  const formEl = document.getElementById('share-form');
+  if(!state.channels.length) { noChEl.style.display=''; formEl.style.display='none'; return; }
+  noChEl.style.display='none'; formEl.style.display='';
+  selectedShareCh = 0;
+  selectedCategory = 'Vlog';
+  selectedThumbPreset = 0;
+  updateChannelSelector();
+  buildCategoryDropdown();
+  buildThumbPresets();
+  checkPublishBtn();
+
+  // Category dropdown
+  document.getElementById('cat-select').onclick = (e)=>{
+    e.stopPropagation();
+    document.getElementById('cat-dropdown').classList.toggle('open');
+  };
+
+  // Channel selector
+  document.getElementById('cs-box').onclick = (e)=>{
+    e.stopPropagation();
+    document.getElementById('ch-dropdown').classList.toggle('open');
+  };
+
+  document.getElementById('f-title').addEventListener('input', checkPublishBtn);
+  document.getElementById('f-desc').addEventListener('input', checkPublishBtn);
+}
+function updateChannelSelector() {
+  const ch = state.channels[selectedShareCh];
+  if(!ch) return;
+  const avEl = document.querySelector('.cs-av');
+  if(avEl) { avEl.className = `avatar av-${Math.min(ch.avatarColorOrdinal,5)} cs-av`; avEl.textContent = ch.name[0].toUpperCase(); }
+  document.getElementById('cs-name').textContent = ch.name;
+  document.getElementById('cs-handle').textContent = ch.handle;
+  buildChannelDropdown();
+}
+function buildChannelDropdown() {
+  const dd = document.getElementById('ch-dropdown');
+  dd.innerHTML = state.channels.map((ch,i)=>`
+    <div class="ch-dropdown-item" data-idx="${i}">
+      ${avatarHTML(ch.avatarColorOrdinal,ch.name,24,9)}
+      <span>${ch.name} (${ch.handle})</span>
+    </div>
+  `).join('');
+  dd.querySelectorAll('.ch-dropdown-item').forEach(el=>el.onclick=(e)=>{
+    e.stopPropagation();
+    selectedShareCh=+el.dataset.idx;
+    updateChannelSelector();
+    dd.classList.remove('open');
+  });
+}
+function buildCategoryDropdown() {
+  const dd = document.getElementById('cat-dropdown');
+  dd.innerHTML = SHARE_CATEGORIES.map(c=>`<div class="custom-dropdown-item" data-cat="${c}">${c}</div>`).join('');
+  dd.querySelectorAll('.custom-dropdown-item').forEach(el=>el.onclick=(e)=>{
+    e.stopPropagation();
+    selectedCategory = el.dataset.cat;
+    document.getElementById('cat-value').textContent = selectedCategory;
+    dd.classList.remove('open');
+  });
+}
+function buildThumbPresets() {
+  const wrap = document.getElementById('thumb-presets');
+  wrap.innerHTML = [0,1,2,3,4].map(id=>`
+    <div class="thumb-preset-item ${id===selectedThumbPreset?'sel':''} th-${id}" data-id="${id}">
+      <div class="thumb-inner">
+        <div class="thumb-emoji">${THUMB_EMOJIS[id]}</div>
+        <div class="thumb-label">${THUMB_LABELS[id]}</div>
+      </div>
+      <div class="thumb-dur">${document.getElementById('f-dur')?document.getElementById('f-dur').value:'03:30'}</div>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.thumb-preset-item').forEach(el=>el.onclick=()=>{
+    selectedThumbPreset=+el.dataset.id;
+    wrap.querySelectorAll('.thumb-preset-item').forEach(e=>e.classList.toggle('sel',+e.dataset.id===selectedThumbPreset));
+  });
+}
+function checkPublishBtn() {
+  const t = (document.getElementById('f-title')||{}).value||'';
+  const d = (document.getElementById('f-desc')||{}).value||'';
+  const btn = document.getElementById('btn-publish');
+  if(btn) btn.disabled = !(t.trim()&&d.trim());
+}
+document.getElementById('btn-publish').onclick = ()=>{
+  const ch = state.channels[selectedShareCh];
+  const title = document.getElementById('f-title').value.trim();
+  const desc = document.getElementById('f-desc').value.trim();
+  const dur = document.getElementById('f-dur').value.trim() || '04:15';
+  if(!ch||!title||!desc) return;
+  state.videos.push({
+    id: state.nextVId++,
+    channelId: ch.id,
+    title, description: desc,
+    videoUrl: '#',
+    thumbnailPresetOrdinal: selectedThumbPreset,
+    duration: dur,
+    views: 1, likes: 1,
+    timestamp: now(),
+    category: selectedCategory
+  });
+  // Reset form
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-desc').value = '';
+  document.getElementById('f-dur').value = '03:30';
+  selectTab('home');
+};
+
+/* ══════════════════════════════════════════════════════════════
+   CREATE CHANNEL DIALOG
+══════════════════════════════════════════════════════════════ */
+let dgColorSel = 0;
+const AV_COLORS = ['#E08D46','#D95C88','#4DB6AC','#81C784','#7986CB'];
+function openCreateChannelDialog() {
+  dgColorSel = 0;
+  document.getElementById('dg-name').value = '';
+  document.getElementById('dg-handle').value = '';
+  document.getElementById('dg-desc').value = '';
+  buildDgColors();
+  document.getElementById('dg-submit').disabled = true;
+  document.getElementById('create-ch-overlay').classList.remove('hidden');
+}
+function buildDgColors() {
+  const wrap = document.getElementById('dg-colors');
+  wrap.innerHTML = AV_COLORS.map((c,i)=>`<div class="color-dot ${i===dgColorSel?'sel':''}" data-idx="${i}" style="background:${c}"></div>`).join('');
+  wrap.querySelectorAll('.color-dot').forEach(d=>d.onclick=()=>{
+    dgColorSel=+d.dataset.idx; buildDgColors();
+  });
+}
+function checkDgSubmit() {
+  const n = document.getElementById('dg-name').value.trim();
+  const h = document.getElementById('dg-handle').value.trim();
+  document.getElementById('dg-submit').disabled = !(n&&h);
+}
+document.getElementById('dg-name').addEventListener('input', checkDgSubmit);
+document.getElementById('dg-handle').addEventListener('input', checkDgSubmit);
+document.getElementById('dg-cancel').onclick = ()=>document.getElementById('create-ch-overlay').classList.add('hidden');
+document.getElementById('create-ch-overlay').onclick = (e)=>{ if(e.target===e.currentTarget) document.getElementById('create-ch-overlay').classList.add('hidden'); };
+document.getElementById('dg-submit').onclick = ()=>{
+  const name = document.getElementById('dg-name').value.trim();
+  let handle = document.getElementById('dg-handle').value.trim();
+  const desc = document.getElementById('dg-desc').value.trim();
+  if(!name||!handle) return;
+  if(!handle.startsWith('@')) handle = '@'+handle;
+  state.channels.push({
+    id: state.nextChId++, name, handle, description:desc,
+    avatarColorOrdinal: dgColorSel,
+    bannerPresetOrdinal: Math.floor(Math.random()*5),
+    subCount: 1
+  });
+  document.getElementById('create-ch-overlay').classList.add('hidden');
+  renderChannels();
+  renderActiveChannels();
+};
+document.getElementById('add-channel-btn').onclick = openCreateChannelDialog;
+
+/* ══════════════════════════════════════════════════════════════
+   WIRE UP NAV + CONTROLS
+══════════════════════════════════════════════════════════════ */
+document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>selectTab(n.dataset.tab));
+document.getElementById('see-all-channels').onclick = ()=>selectTab('channels');
+document.getElementById('player-back').onclick = ()=>{ stopPlayer(); navigateBack(); };
+document.getElementById('detail-back').onclick = ()=>navigateBack();
+
+/* Player controls */
+document.getElementById('ctrl-play').onclick = ()=>{
+  state.player.playing = !state.player.playing;
+  updatePlayerControls();
+};
+document.getElementById('ctrl-back10').onclick = ()=>{
+  state.player.currentSec = Math.max(0, state.player.currentSec - 10);
+  updatePlayerProgress();
+};
+document.getElementById('ctrl-fwd10').onclick = ()=>{
+  state.player.currentSec = Math.min(state.player.totalSec, state.player.currentSec + 10);
+  updatePlayerProgress();
+};
+document.getElementById('ctrl-mute').onclick = ()=>{
+  state.player.muted = !state.player.muted;
+  updatePlayerControls();
+};
+
+/* Progress bar scrubbing */
+const progressWrap = document.getElementById('progress-wrap');
+progressWrap.addEventListener('click', (e)=>{
+  const rect = progressWrap.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  state.player.currentSec = Math.round(pct * state.player.totalSec);
+  updatePlayerProgress();
+});
+
+/* Search */
+document.getElementById('search-input').addEventListener('input', (e)=>{
+  state.searchQuery = e.target.value;
+  document.getElementById('search-clear').style.display = state.searchQuery ? '' : 'none';
+  renderFeed();
+});
+document.getElementById('search-clear').onclick = ()=>{
+  state.searchQuery = '';
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-clear').style.display = 'none';
+  renderFeed();
+};
+
+/* Close dropdowns on outside click */
+document.addEventListener('click', ()=>{
+  document.querySelectorAll('.custom-dropdown.open, .ch-dropdown.open').forEach(d=>d.classList.remove('open'));
+});
+
+/* ══════════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════════ */
+renderHome();
+</script>
+</body>
+</html>
